@@ -10,6 +10,7 @@ from rich.live import Live
 from pysniff.analyzer import TrafficAnalyzer
 from pysniff.dashboard import render_dashboard
 from pysniff.packet_parser import PacketEvent
+from pysniff.process_mapper import ProcessResolver
 from pysniff.sniffer import CaptureError, PacketSniffer, available_interfaces
 
 
@@ -49,6 +50,12 @@ def _build_parser() -> argparse.ArgumentParser:
         type=int,
         default=10,
     )
+    parser.add_argument(
+        "--process-refresh",
+        help="Process connection refresh interval in seconds",
+        type=float,
+        default=3.0,
+    )
     return parser
 
 
@@ -83,10 +90,12 @@ def main() -> None:
         return
 
     analyzer = TrafficAnalyzer()
+    resolver = ProcessResolver(refresh_interval=max(0.5, args.process_refresh))
     use_dashboard = not args.no_dashboard
 
     def handle(packet_event: PacketEvent) -> None:
-        analyzer.consume(packet_event)
+        process_info = resolver.resolve(packet_event)
+        analyzer.consume(packet_event, process_info=process_info)
         if use_dashboard:
             return
         src = f"{packet_event.src_ip}:{packet_event.src_port}"
@@ -115,5 +124,6 @@ def main() -> None:
 
     snapshot = analyzer.snapshot(args.top)
     print(
-        f"Summary: packets={snapshot.total_packets}, traffic={snapshot.total_bytes}B, protocols={len(snapshot.protocol_rows)}"
+        f"Summary: packets={snapshot.total_packets}, traffic={snapshot.total_bytes}B, "
+        f"protocols={len(snapshot.protocol_rows)}, app_public_flows={len(snapshot.app_rows)}"
     )

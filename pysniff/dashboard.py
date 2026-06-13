@@ -64,4 +64,23 @@ def render_dashboard(snapshot: AnalyzerSnapshot, interface_name: str | None, bpf
     else:
         remote_table.add_row("-", "-", "-", "0", "0 B")
 
-    return Panel(Columns([protocol_table, remote_table], equal=True), title=header)
+    app_table = Table(title="Top Apps Talking to Public IPs", expand=True)
+    app_table.add_column("App", style="green")
+    app_table.add_column("PID", justify="right")
+    app_table.add_column("Remote IP", style="magenta")
+    app_table.add_column("Proto", style="cyan")
+    app_table.add_column("Traffic", justify="right")
+
+    if snapshot.app_rows:
+        for row in snapshot.app_rows:
+            app_table.add_row(
+                row.app_name,
+                str(row.pid),
+                row.remote_ip,
+                row.protocol,
+                _format_bytes(row.total_bytes),
+            )
+    else:
+        app_table.add_row("-", "0", "-", "-", "0 B")
+
+    return Panel(Columns([protocol_table, remote_table, app_table], equal=True), title=header)

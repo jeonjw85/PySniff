@@ -5,8 +5,12 @@ from collections import defaultdict
 from dataclasses import dataclass
 from datetime import datetime
 from threading import Lock
+from typing import TYPE_CHECKING
 
 from pysniff.packet_parser import PacketEvent
+
+if TYPE_CHECKING:
+    from pysniff.process_mapper import ProcessInfo
 
 
 @dataclass(slots=True)
@@ -32,6 +36,19 @@ class AnalyzerSnapshot:
     total_bytes: int
     protocol_rows: list[ProtocolSummary]
     remote_rows: list[RemoteSummary]
+    app_rows: list["AppSummary"]
+
+
+@dataclass(slots=True)
+class AppSummary:
+    app_name: str
+    pid: int
+    remote_ip: str
+    protocol: str
+    direction: str
+    packet_count: int
+    total_bytes: int
+    last_seen: datetime
 
 
 class TrafficAnalyzer:
@@ -41,8 +58,9 @@ class TrafficAnalyzer:
         self._total_bytes = 0
         self._protocol_stats: dict[str, list[int]] = defaultdict(lambda: [0, 0])
         self._remote_stats: dict[tuple[str, str, str], list[object]] = {}
+        self._app_stats: dict[tuple[str, int, str, str, str], list[object]] = {}
 
-    def consume(self, event: PacketEvent) -> None:
+    def consume(self, event: PacketEvent, process_info: "ProcessInfo | None" = None) -> None:
         remote = _classify_remote_peer(event)
         now = datetime.now()
 
@@ -66,6 +84,23 @@ class TrafficAnalyzer:
             remote_bucket[1] = int(remote_bucket[1]) + event.size_bytes
             remote_bucket[2] = now
 
+            if process_info is None:
+                return
+
+            app_key = (
+                process_info.name,
+                process_info.pid,
+                remote_ip,
+                event.protocol,
+                direction,
+            )
+            if app_key not in self._app_stats:
+                self._app_stats[app_key] = [0, 0, now]
+            app_bucket = self._app_stats[app_key]
+            app_bucket[0] = int(app_bucket[0]) + 1
+            app_bucket[1] = int(app_bucket[1]) + event.size_bytes
+            app_bucket[2] = now
+
     def snapshot(self, top_n: int = 10) -> AnalyzerSnapshot:
         with self._lock:
             protocol_rows = [
@@ -87,11 +122,27 @@ class TrafficAnalyzer:
             ]
             remote_rows.sort(key=lambda row: row.total_bytes, reverse=True)
 
+            app_rows = [
+                AppSummary(
+                    app_name=app_name,
+                    pid=pid,
+                    remote_ip=remote_ip,
+                    protocol=protocol,
+                    direction=direction,
+                    packet_count=int(vals[0]),
+                    total_bytes=int(vals[1]),
+                    last_seen=vals[2],
+                )
+                for (app_name, pid, remote_ip, protocol, direction), vals in self._app_stats.items()
+            ]
+            app_rows.sort(key=lambda row: row.total_bytes, reverse=True)
+
             return AnalyzerSnapshot(
                 total_packets=self._total_packets,
                 total_bytes=self._total_bytes,
                 protocol_rows=protocol_rows[:top_n],
                 remote_rows=remote_rows[:top_n],
+                app_rows=app_rows[:top_n],
             )
 
 
