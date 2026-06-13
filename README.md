@@ -44,6 +44,7 @@ Optional flags:
 - `--refresh 1.0`: dashboard refresh seconds
 - `--top 10`: top row count in each table
 - `--limit 5000`: stop after N packets
+- `--log-file capture.jsonl`: append packet records as JSONL
 
 ### 3) Raw packet lines (non-dashboard)
 
@@ -55,6 +56,12 @@ python main.py --iface "<your_interface_name>" --no-dashboard
 
 ```bash
 python main.py --iface "<your_interface_name>" --filter "tcp port 443"
+```
+
+### 5) Save packet metadata to JSONL
+
+```bash
+python main.py --iface "<your_interface_name>" --log-file capture.jsonl
 ```
 
 ## What "Public/Foreign" Means Here

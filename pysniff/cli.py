@@ -9,6 +9,7 @@ from rich.live import Live
 
 from pysniff.analyzer import TrafficAnalyzer
 from pysniff.dashboard import render_dashboard
+from pysniff.event_logger import JsonlEventLogger
 from pysniff.packet_parser import PacketEvent
 from pysniff.process_mapper import ProcessResolver
 from pysniff.sniffer import CaptureError, PacketSniffer, available_interfaces
@@ -56,6 +57,11 @@ def _build_parser() -> argparse.ArgumentParser:
         type=float,
         default=3.0,
     )
+    parser.add_argument(
+        "--log-file",
+        help="Append packet events as JSONL records to this file",
+        default="",
+    )
     return parser
 
 
@@ -91,10 +97,13 @@ def main() -> None:
 
     analyzer = TrafficAnalyzer()
     resolver = ProcessResolver(refresh_interval=max(0.5, args.process_refresh))
+    logger = JsonlEventLogger(args.log_file) if args.log_file else None
     use_dashboard = not args.no_dashboard
 
     def handle(packet_event: PacketEvent) -> None:
         process_info = resolver.resolve(packet_event)
+        if logger is not None:
+            logger.log_event(packet_event, process_info=process_info)
         analyzer.consume(packet_event, process_info=process_info)
         if use_dashboard:
             return
@@ -121,6 +130,8 @@ def main() -> None:
         print("\nCapture stopped by user.")
     finally:
         sniffer.stop()
+        if logger is not None:
+            logger.close()
 
     snapshot = analyzer.snapshot(args.top)
     print(
