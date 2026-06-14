@@ -39,6 +39,59 @@ python main.py --list-ifaces
 
 If you see an error such as "No libpcap provider available" or "Npcap/WinPcap is not available", reinstall Npcap with WinPcap-compatible mode enabled.
 
+## Linux/macOS Capture Setup
+
+Packet capture uses libpcap-based access on Unix-like systems.
+
+### Linux (Ubuntu/Debian)
+
+1. Install system dependency:
+
+```bash
+sudo apt update
+sudo apt install -y libpcap-dev tcpdump
+```
+
+2. Allow non-root packet capture (optional, recommended):
+
+```bash
+sudo setcap cap_net_raw,cap_net_admin=eip $(readlink -f $(which python3))
+```
+
+3. Verify capture interfaces:
+
+```bash
+python main.py --list-ifaces
+```
+
+If permission errors persist, run with sudo:
+
+```bash
+sudo python main.py --iface "<your_interface_name>"
+```
+
+### macOS
+
+1. Install libpcap tooling (if needed):
+
+```bash
+brew install libpcap
+```
+
+2. Run with elevated privileges when required:
+
+```bash
+sudo python main.py --iface "<your_interface_name>"
+```
+
+3. Verify interfaces first:
+
+```bash
+python main.py --list-ifaces
+```
+
+If you see capture permission errors on macOS, rerun with sudo and confirm your shell is using the same Python environment where requirements were installed.
+
 ## Quick Start
 
 ### 1) List capture interfaces
