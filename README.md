@@ -24,6 +24,21 @@ Use this tool only on systems and networks you own or have explicit permission t
 pip install -r requirements.txt
 ```
 
+## Windows Npcap Setup
+
+If you are on Windows, install Npcap before running packet capture.
+
+1. Download Npcap from: https://npcap.com/#download
+2. Run the installer as Administrator.
+3. In installer options, enable **Install Npcap in WinPcap API-compatible Mode**.
+4. Open a new terminal and run:
+
+```bash
+python main.py --list-ifaces
+```
+
+If you see an error such as "No libpcap provider available" or "Npcap/WinPcap is not available", reinstall Npcap with WinPcap-compatible mode enabled.
+
 ## Quick Start
 
 ### 1) List capture interfaces

@@ -119,6 +119,7 @@ def main() -> None:
     )
 
     print("Starting capture. Press Ctrl+C to stop.")
+    capture_error_reported = False
     try:
         if use_dashboard:
             _run_dashboard(sniffer, analyzer, args.top, args.refresh)
@@ -126,10 +127,15 @@ def main() -> None:
             sniffer.run()
     except CaptureError as exc:
         print(f"Capture error: {exc}")
+        capture_error_reported = True
     except KeyboardInterrupt:
         print("\nCapture stopped by user.")
     finally:
-        sniffer.stop()
+        try:
+            sniffer.stop()
+        except CaptureError as exc:
+            if not capture_error_reported:
+                print(f"Capture error: {exc}")
         if logger is not None:
             logger.close()
 

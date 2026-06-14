@@ -3,6 +3,7 @@ from __future__ import annotations
 from datetime import datetime
 
 from rich.columns import Columns
+from rich.console import Group
 from rich.panel import Panel
 from rich.table import Table
 
@@ -83,4 +84,4 @@ def render_dashboard(snapshot: AnalyzerSnapshot, interface_name: str | None, bpf
     else:
         app_table.add_row("-", "0", "-", "-", "0 B")
 
-    return Panel(Columns([protocol_table, remote_table, app_table], equal=True), title=header)
+    return Panel(Group(header, Columns([protocol_table, remote_table, app_table], equal=True)))
